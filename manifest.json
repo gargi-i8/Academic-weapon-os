@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "Iris",
+  "version": "2.6.0",
+  "description": "Watches your Mirai attendance and warns you one class before any subject drops below 75%.",
+  "permissions": [
+    "storage",
+    "notifications",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://*.msot.org/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.msot.org/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "iris.css"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Iris"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}

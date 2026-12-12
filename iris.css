@@ -1,0 +1,40 @@
+.iris-badge{display:block;margin-top:4px;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;width:fit-content;max-width:100%}
+.iris-badge.iris-ok{background:#e6f4ec;color:#1a7f4b}
+.iris-badge.iris-warn{background:#fef3c7;color:#92400e}
+.iris-badge.iris-bad{background:#fde8e6;color:#b42318}
+
+#iris-panel{position:fixed;right:20px;bottom:20px;z-index:2147483647;width:340px;max-width:calc(100vw - 40px);
+  background:#fff;color:#1f2937;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 12px 40px rgba(15,23,42,.22);
+  font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;color-scheme:light}
+#iris-panel *{box-sizing:border-box}
+#iris-panel .iris-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;background:#1e2a4a;color:#fff}
+#iris-panel .iris-title{display:flex;align-items:center;gap:10px;min-width:0}
+#iris-panel .iris-dot{margin-right:10px;width:10px;height:10px;border-radius:50%;background:#7c93ff;box-shadow:0 0 0 4px rgba(124,147,255,.25);flex:none}
+#iris-panel .iris-h1{font-weight:700;font-size:15px;line-height:1.1}
+#iris-panel .iris-h2{font-weight:400;font-size:12px;color:#c7d0ee;margin-top:2px}
+#iris-panel .iris-btns{display:flex;gap:2px;flex:none}
+#iris-panel .iris-btns button{background:none;border:none;color:#c7d0ee;font-size:18px;line-height:1;width:28px;height:28px;border-radius:8px;cursor:pointer}
+#iris-panel .iris-btns button:hover{background:rgba(255,255,255,.12);color:#fff}
+#iris-panel .iris-list{max-height:calc(100vh - 200px);overflow:auto;padding:8px}
+#iris-panel .iris-row{padding:8px 12px;border-radius:12px;margin-bottom:5px;border:1px solid transparent;background:#f9fafb}
+#iris-panel .iris-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+#iris-panel .iris-name{font-weight:600;color:#111827;min-width:0}
+#iris-panel .iris-pct{font-weight:700;color:#374151;flex:none}
+#iris-panel .iris-bar{position:relative;height:6px;background:#e5e7eb;border-radius:99px;margin:6px 0 4px;overflow:visible}
+#iris-panel .iris-bar i{display:block;height:100%;border-radius:99px;background:#9ca3af}
+#iris-panel .iris-bar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:#6b7280;border-radius:2px}
+#iris-panel .iris-note{font-size:12.5px;color:#6b7280}
+#iris-panel .iris-ok .iris-bar i{background:#34a56f}
+#iris-panel .iris-warn{background:#fffbeb;border-color:#fcd9a0}
+#iris-panel .iris-warn .iris-bar i{background:#f59e0b}
+#iris-panel .iris-warn .iris-note{color:#92400e;font-weight:600}
+#iris-panel .iris-bad{background:#fef2f2;border-color:#fecaca}
+#iris-panel .iris-bad .iris-bar i{background:#ef4444}
+#iris-panel .iris-bad .iris-note{color:#b91c1c;font-weight:600}
+#iris-panel .iris-foot{padding:8px 14px 10px;font-size:11.5px;color:#9ca3af;border-top:1px solid #f1f2f4}
+/* generic message panel (alerts on normal pages / "couldn't read" help) */
+#iris-panel .iris-head>button{background:none;border:none;color:#c7d0ee;font-size:18px;line-height:1;cursor:pointer}
+#iris-panel>.iris-head{font-weight:700}
+#iris-panel .iris-item{padding:8px 14px;border-top:1px solid #f1f2f4;font-size:12.5px;word-break:break-word}
+#iris-panel .iris-item.iris-warn{background:#fffbeb;color:#92400e}
+#iris-panel .iris-item.iris-bad{background:#fef2f2;color:#b91c1c}
