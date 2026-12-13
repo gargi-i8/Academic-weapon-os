@@ -10,6 +10,7 @@
   let VER = "";
   try { VER = "v" + chrome.runtime.getManifest().version; } catch (e) {}
   let threshold = 75, timer = null, dismissed = false, net = [], failTimer = null, showFail = false;
+  let netAw = { timetable: [], tasks: [], syllabus: [] }, lastPortalSig = "";
   const observer = new MutationObserver(schedule);
 
   try {
@@ -18,11 +19,19 @@
   } catch (e) {}
 
   window.addEventListener("message", (e) => {
-    if (e.source !== window || !e.data || !e.data.__iris || !Array.isArray(e.data.subjects)) return;
-    const map = new Map(net.map((s) => [s.name, s]));
-    e.data.subjects.forEach((s) => map.set(s.name, s));
-    net = [...map.values()];
-    schedule();
+    if (e.source !== window || !e.data) return;
+    if (e.data.__iris && Array.isArray(e.data.subjects)) {
+      const map = new Map(net.map((s) => [s.name, s]));
+      e.data.subjects.forEach((s) => map.set(s.name, s));
+      net = [...map.values()];
+      schedule();
+    }
+    if (e.data.__iris_aw) {
+      if (Array.isArray(e.data.timetable)) netAw.timetable.push(...e.data.timetable);
+      if (Array.isArray(e.data.tasks)) netAw.tasks.push(...e.data.tasks);
+      if (Array.isArray(e.data.syllabus)) netAw.syllabus.push(...e.data.syllabus);
+      schedule();
+    }
   });
 
   function schedule() { clearTimeout(timer); timer = setTimeout(update, 400); }
@@ -275,6 +284,90 @@
     document.body.appendChild(p);
   }
 
+  // Extract timetable slots, assignments/exams, and syllabus units from portal DOM & network data.
+  function syncPortalExtras(rs, tk) {
+    const DAY_MAP = { sun: 0, sunday: 0, mon: 1, monday: 1, tue: 2, tues: 2, tuesday: 2, wed: 3, wednesday: 3, thu: 4, thur: 4, thurs: 4, thursday: 4, fri: 5, friday: 5, sat: 6, saturday: 6 };
+    const TIME_RE = /(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\s*(?:-|to|–)\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i;
+    const DAY_RE = /\b(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)\b/i;
+
+    function normT(s) {
+      const m12 = s.trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i);
+      if (m12) {
+        let h = +m12[1];
+        const m = +(m12[2] || 0);
+        if (m12[3].toLowerCase() === "pm" && h < 12) h += 12;
+        if (m12[3].toLowerCase() === "am" && h === 12) h = 0;
+        return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+      }
+      const m24 = s.trim().match(/^(\d{1,2}):(\d{2})$/);
+      return m24 ? String(+m24[1]).padStart(2, "0") + ":" + m24[2] : null;
+    }
+
+    function parseDt(s) {
+      const iso = s.match(/\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/);
+      if (iso) return iso[1] + "-" + iso[2].padStart(2, "0") + "-" + iso[3].padStart(2, "0");
+      const dmy = s.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](20\d{2})\b/);
+      if (dmy) return dmy[3] + "-" + dmy[2].padStart(2, "0") + "-" + dmy[1].padStart(2, "0");
+      return null;
+    }
+
+    const rowLines = [];
+    rs.forEach((r) => {
+      if (!r.querySelectorAll) return;
+      r.querySelectorAll("tr").forEach((tr) => {
+        const cells = [...tr.children].map((c) => (c.innerText || c.textContent || "").trim()).filter(Boolean);
+        if (cells.length >= 2) rowLines.push(cells.join(" | "));
+      });
+    });
+
+    const lines = [...new Set([...rowLines, ...tk])].filter((s) => s && s.length < 220);
+    const pageHint = (location.href + " " + lines.slice(0, 20).join(" ")).toLowerCase();
+
+    const domTimetable = [];
+    if (/timetable|time.?table|schedule|routine|classes/i.test(pageHint)) {
+      let activeDay = null;
+      lines.forEach((line) => {
+        const dm = line.match(DAY_RE);
+        if (dm && line.length < 20 && !TIME_RE.test(line)) { activeDay = DAY_MAP[dm[1].toLowerCase()]; return; }
+        const tm = line.match(TIME_RE);
+        const dow = dm ? DAY_MAP[dm[1].toLowerCase()] : activeDay;
+        if (dow === null || dow === undefined || !tm) return;
+        const start = normT(tm[1]), end = normT(tm[2]);
+        if (!start || !end) return;
+        let subj = line.replace(tm[0], " ").replace(DAY_RE, " ").replace(/[|,]+/g, " ").replace(/\s+/g, " ").trim();
+        let room = "";
+        const rm = subj.match(/\b((?:room|rm|lh|hall|block|lab)\s*[A-Z0-9-]+)\b/i);
+        if (rm) { room = rm[1]; subj = subj.replace(rm[0], "").trim(); }
+        if (/[A-Za-z]{3}/.test(subj)) {
+          domTimetable.push({ subjectName: subj, dayOfWeek: dow, startTime: start, endTime: end, room: room, kind: /\blab\b/i.test(subj) ? "Lab" : "Lecture" });
+        }
+      });
+    }
+
+    const domTasks = [];
+    if (/assign|homework|submi|exam|date.?sheet|quiz|deadline|assessment/i.test(pageHint)) {
+      lines.forEach((line) => {
+        const due = parseDt(line);
+        if (!due || !/assign|homework|submi|exam|mid|final|quiz|test|lab|viva|due/i.test(line)) return;
+        const type = /final|end.?sem/i.test(line) ? "final" : /mid/i.test(line) ? "midterm" : /quiz|test/i.test(line) ? "quiz" : /lab|viva/i.test(line) ? "lab" : "assignment";
+        const seg = line.split("|")[0].trim();
+        domTasks.push({ subjectName: seg.length >= 3 && seg.length <= 45 ? seg : "General", title: line.slice(0, 100), type: type, dueDate: due, priority: (type === "final" || type === "midterm") ? "high" : "medium" });
+      });
+    }
+
+    const allTimetable = [...netAw.timetable, ...domTimetable];
+    const allTasks = [...netAw.tasks, ...domTasks];
+    const allSyllabus = [...netAw.syllabus];
+    if (!allTimetable.length && !allTasks.length && !allSyllabus.length) return;
+
+    const sig = JSON.stringify({ t: allTimetable.length, k: allTasks.length, s: allSyllabus.length, u: location.href });
+    if (sig === lastPortalSig) return;
+    lastPortalSig = sig;
+    try {
+      chrome.runtime.sendMessage({ type: "portal_extract", url: location.href, timetable: allTimetable, tasks: allTasks, syllabus: allSyllabus });
+    } catch (e) {}
+  }
+
   function update() {
     observer.disconnect();
     try {
@@ -285,6 +378,7 @@
       if (flutter && document.querySelector("flt-semantics-placeholder")) enableFlutter();
       const ftk = flutter ? flutterTokens(rs) : [];
       const tk = [].concat(...per.map((x) => x.tk), ftk);
+      syncPortalExtras(rs, tk);
       if (!onAttendancePage(tk)) { clearTimeout(failTimer); failTimer = null; showFail = false; return; }
 
       let list = [];

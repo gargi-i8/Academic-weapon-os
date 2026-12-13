@@ -1,0 +1,146 @@
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  width: 340px;
+  margin: 0;
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #1f2328;
+  background: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #141824;
+    color: #eceef2;
+  }
+  input {
+    background: #0d1018;
+    color: #eceef2;
+    border-color: #2d3548;
+  }
+  .btn-secondary {
+    background: #1f2638;
+    color: #e2e8f0;
+    border-color: #323c56;
+  }
+  .s {
+    border-bottom-color: rgba(148, 163, 184, 0.16);
+  }
+}
+
+header {
+  background: linear-gradient(135deg, #3d5afe, #4f46e5);
+  color: #fff;
+  padding: 12px 14px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.cta-wrap {
+  padding: 10px 12px 4px;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 8px;
+  background: #3d5afe;
+  color: #fff;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.btn-primary:hover {
+  background: #304ffe;
+}
+
+.btn-secondary {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #1e293b;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.s {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(136, 136, 136, 0.2);
+}
+
+.s-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.s-meta {
+  flex: none;
+  font-weight: 600;
+  text-align: right;
+}
+
+.ok {
+  color: #10b981;
+}
+
+.warn {
+  color: #f59e0b;
+}
+
+.bad {
+  color: #ef4444;
+}
+
+.f {
+  padding: 10px 12px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+input {
+  width: 64px;
+  padding: 4px 6px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.m {
+  padding: 8px 12px;
+  color: #8892a6;
+  font-size: 12px;
+}

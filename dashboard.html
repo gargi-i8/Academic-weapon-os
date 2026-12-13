@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Academic Weapon OS — Iris</title>
+  <link rel="icon" type="image/png" href="icon16.png">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AW</div>
+        <div>
+          <div class="brand-title">Academic Weapon OS</div>
+          <div class="brand-sub">Iris Command Center</div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Navigation">
+        <button class="nav-btn active" data-view="today" type="button">
+          <span>Today</span>
+          <span class="nav-badge warn" id="nav-badge-today" hidden>0</span>
+        </button>
+        <button class="nav-btn" data-view="attendance" type="button">
+          <span>Attendance</span>
+          <span class="nav-badge warn" id="nav-badge-attendance" hidden>0</span>
+        </button>
+        <button class="nav-btn" data-view="plan" type="button">
+          <span>Plan &amp; Deadlines</span>
+          <span class="nav-badge" id="nav-badge-plan" hidden>0</span>
+        </button>
+        <button class="nav-btn" data-view="import" type="button">
+          <span>Auto-Extract</span>
+        </button>
+        <button class="nav-btn" data-view="notes" type="button">
+          <span>My Notes</span>
+          <span class="nav-badge" id="nav-badge-notes" hidden>0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sync-card" id="iris-sync-card">
+          <div class="sync-title">Iris Sync</div>
+          <div class="sync-meta" id="sidebar-sync-meta">Checking...</div>
+        </div>
+        <button class="btn btn-ghost full-w" id="open-settings-btn" type="button">Settings &amp; API Key</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div>
+          <h1 id="view-title">Today</h1>
+          <p class="subtitle" id="view-subtitle">Your daily schedule and what needs attention</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-pill" id="ai-mode-pill">Offline Extractor</span>
+        </div>
+      </header>
+
+      <div id="toast-banner" class="toast-banner" hidden></div>
+
+      <main class="content">
+        <!-- PAGE 1: TODAY -->
+        <section class="view active" id="view-today">
+          <div class="kpi-strip">
+            <article class="kpi-card clickable" id="kpi-attendance-card">
+              <div class="kpi-label">Overall Attendance</div>
+              <div class="kpi-value" id="kpi-attendance-val">--%</div>
+              <div class="kpi-sub" id="kpi-attendance-sub">Waiting for Iris sync</div>
+            </article>
+            <article class="kpi-card clickable" id="kpi-nextclass-card">
+              <div class="kpi-label">Next Class</div>
+              <div class="kpi-value" id="kpi-nextclass-val">--</div>
+              <div class="kpi-sub" id="kpi-nextclass-sub">No timetable added</div>
+            </article>
+            <article class="kpi-card clickable" id="kpi-deadlines-card">
+              <div class="kpi-label">Tasks Due Soon</div>
+              <div class="kpi-value" id="kpi-deadlines-val">0</div>
+              <div class="kpi-sub" id="kpi-deadlines-sub">Next 7 days</div>
+            </article>
+          </div>
+
+          <div class="today-grid">
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Today's Plan</h2>
+                  <p class="panel-sub" id="today-date-label">Classes &amp; study focus</p>
+                </div>
+              </div>
+              <div id="today-plan-list" class="list-stack"></div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Needs Attention</h2>
+                  <p class="panel-sub" id="today-attention-sub">Attendance risks &amp; urgent deadlines</p>
+                </div>
+              </div>
+              <div id="today-attention-list" class="list-stack"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- PAGE 2: ATTENDANCE -->
+        <section class="view" id="view-attendance" hidden>
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Attendance</h2>
+                <p class="panel-sub" id="attendance-subtitle">Synced with Iris · Target 75%</p>
+              </div>
+              <div class="btn-row">
+                <label class="inline-field">
+                  <span>Target %</span>
+                  <input id="att-threshold-input" type="number" min="1" max="100" value="75">
+                </label>
+                <button class="btn btn-primary" id="open-add-subject-btn" type="button">+ Add Subject</button>
+              </div>
+            </div>
+            <div id="attendance-cards-grid" class="attendance-grid"></div>
+          </section>
+        </section>
+
+        <!-- PAGE 3: PLAN & DEADLINES -->
+        <section class="view" id="view-plan" hidden>
+          <div class="subtab-bar">
+            <div class="tab-group" id="plan-tabs">
+              <button class="tab-btn active" data-plan-tab="timetable" type="button">Weekly Timetable</button>
+              <button class="tab-btn" data-plan-tab="tasks" type="button">Assignments &amp; Exams</button>
+              <button class="tab-btn" data-plan-tab="syllabus" type="button">Syllabus Progress</button>
+            </div>
+            <div class="btn-row" id="plan-timetable-actions">
+              <button class="btn btn-sm btn-secondary" id="sched-add-class-btn" type="button">+ Class</button>
+              <button class="btn btn-sm btn-secondary" id="sched-add-block-btn" type="button">+ Study Block</button>
+              <button class="btn btn-sm btn-secondary" id="sched-generate-btn" type="button">Generate Plan</button>
+              <button class="btn btn-sm btn-primary" id="sched-rebalance-btn" type="button">Rebalance Schedule</button>
+            </div>
+            <div class="btn-row" id="plan-tasks-actions" hidden>
+              <button class="btn btn-sm btn-primary" id="open-add-task-btn" type="button">+ Add Deadline</button>
+            </div>
+          </div>
+
+          <section class="panel" id="plan-panel-timetable">
+            <div id="rebalance-summary-bar" class="info-banner" hidden></div>
+            <div id="schedule-week-grid" class="week-grid"></div>
+          </section>
+
+          <section class="panel" id="plan-panel-tasks" hidden>
+            <div class="filter-bar">
+              <div class="btn-row" id="task-type-filters">
+                <button class="filter-chip active" data-filter="all" type="button">All</button>
+                <button class="filter-chip" data-filter="exams" type="button">Exams</button>
+                <button class="filter-chip" data-filter="assignments" type="button">Assignments &amp; Labs</button>
+                <button class="filter-chip" data-filter="completed" type="button">Completed</button>
+              </div>
+              <select id="task-subject-filter" aria-label="Filter by subject">
+                <option value="all">All Subjects</option>
+              </select>
+            </div>
+            <div id="tasks-list" class="list-stack"></div>
+          </section>
+
+          <section class="panel" id="plan-panel-syllabus" hidden>
+            <div id="saved-syllabus-list" class="list-stack"></div>
+          </section>
+        </section>
+
+        <!-- PAGE 4: AUTO-EXTRACT (IMPORT) -->
+        <section class="view" id="view-import" hidden>
+          <section class="panel">
+            <div class="portal-bar">
+              <div>
+                <div class="portal-bar-title">Portal Auto-Sync</div>
+                <div class="panel-sub" id="portal-sync-status-text">Visit your college portal (msot.org or registered site) to sync attendance, classes, and deadlines automatically.</div>
+              </div>
+              <button class="btn btn-sm btn-danger-ghost" id="clear-demo-btn" type="button">Clear All Demo Data</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Universal File &amp; Text Extractor</h2>
+                <p class="panel-sub" id="parser-mode-desc">Extracts syllabus units, weekly timetable slots, and exam/assignment deadlines locally or with Gemini 2.5 Flash.</p>
+              </div>
+              <button class="btn btn-sm btn-ghost" id="import-settings-btn" type="button">API Key Settings</button>
+            </div>
+
+            <label class="dropzone" for="universal-file-input" id="universal-dropzone">
+              <input id="universal-file-input" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp,.txt,.csv,.md">
+              <span class="drop-title">Drop ANY college file here — Syllabus, Timetable, Date Sheet, or Assignment PDF/DOC/DOCX/Image/Screenshot — or paste text.</span>
+              <span class="drop-sub" id="universal-file-label">Supports .doc, .docx, .pdf, .png, .jpg, .txt, .csv</span>
+            </label>
+
+            <div class="field">
+              <textarea id="universal-text-input" rows="6" placeholder="Or paste syllabus text, timetable rows, or exam dates here..."></textarea>
+            </div>
+
+            <div class="extract-actions">
+              <button class="btn btn-ghost" id="clear-import-input-btn" type="button">Clear Input</button>
+              <button class="btn btn-primary" id="extract-universal-btn" type="button">Extract Data</button>
+            </div>
+
+            <div id="extract-error-box" class="error-banner" hidden></div>
+
+            <div id="parse-preview-box" class="preview-box" hidden>
+              <div class="preview-head">
+                <div>
+                  <strong id="preview-summary-text">Review Extracted Items</strong>
+                  <div class="panel-sub">Uncheck anything you do not want to import.</div>
+                </div>
+                <div class="btn-row">
+                  <label class="check-label">
+                    <input type="checkbox" id="replace-existing-check">
+                    <span>Replace existing for matched categories</span>
+                  </label>
+                  <button class="btn btn-primary" id="commit-parsed-btn" type="button">Save Selected Items</button>
+                </div>
+              </div>
+              <div id="preview-checklist" class="list-stack"></div>
+            </div>
+          </section>
+        </section>
+
+        <!-- PAGE 5: MY NOTES -->
+        <section class="view" id="view-notes" hidden>
+          <div class="notes-shell" id="notes-shell">
+            <aside class="notes-drawer" id="notes-drawer">
+              <div class="notes-drawer-head">
+                <button class="btn btn-primary full-w" id="notes-new-btn" type="button">+ New Note / Sketch</button>
+                <button class="btn btn-sm btn-ghost" id="notes-collapse-btn" type="button" title="Collapse notes list">◀</button>
+              </div>
+              <div class="notes-filters">
+                <input id="notes-search-input" type="text" placeholder="Search notes...">
+                <div class="two-col">
+                  <select id="notes-subject-filter" aria-label="Filter notes by subject">
+                    <option value="all">All Subjects</option>
+                  </select>
+                  <select id="notes-type-filter" aria-label="Filter notes by type">
+                    <option value="all">All Types</option>
+                    <option value="notebook">Notebooks</option>
+                    <option value="canvas">Canvases</option>
+                  </select>
+                </div>
+              </div>
+              <div id="notes-list" class="notes-list"></div>
+            </aside>
+
+            <div class="notes-workspace">
+              <div class="notes-collapsed-bar" id="notes-collapsed-bar" hidden>
+                <button class="btn btn-sm btn-secondary" id="notes-expand-btn" type="button">Show Notes</button>
+                <button class="btn btn-sm btn-primary" id="notes-collapsed-new-btn" type="button">+ New</button>
+              </div>
+
+              <!-- 2-OPTION LAUNCHER -->
+              <div class="notes-launcher" id="notes-launcher">
+                <div class="launcher-intro">
+                  <h2>Create or Open a Note</h2>
+                  <p class="panel-sub">Pick a distraction-free ruled notebook or an iPad-style freehand canvas.</p>
+                </div>
+                <div class="launcher-cards">
+                  <button class="launcher-card" id="launch-notebook-btn" type="button">
+                    <div class="launcher-icon">📓</div>
+                    <div class="launcher-title">Classic Notebook</div>
+                    <div class="launcher-desc">Ruled paper lines, left margin, headings, highlights, clickable checklists &amp; Markdown export.</div>
+                  </button>
+                  <button class="launcher-card" id="launch-canvas-btn" type="button">
+                    <div class="launcher-icon">✏️</div>
+                    <div class="launcher-title">Freehand Canvas</div>
+                    <div class="launcher-desc">Smooth pen &amp; highlighter, flowchart shapes, arrows, text labels, dotted grid &amp; PNG export.</div>
+                  </button>
+                </div>
+              </div>
+
+              <!-- OPTION 1: CLASSIC NOTEBOOK -->
+              <div class="notebook-workspace" id="notebook-workspace" hidden>
+                <div class="note-meta-bar">
+                  <div class="note-meta-left">
+                    <input class="note-title-input" id="nb-title-input" type="text" placeholder="Note title...">
+                    <select class="note-sub-select" id="nb-subject-select" aria-label="Subject tag">
+                      <option value="">No Subject</option>
+                    </select>
+                    <span class="panel-sub" id="nb-date-stamp"></span>
+                  </div>
+                  <div class="btn-row note-meta-actions">
+                    <span class="save-pill" id="nb-save-status">Saved</span>
+                    <button class="btn btn-sm btn-secondary" id="nb-theme-btn" type="button">Dark Paper</button>
+                    <button class="btn btn-sm btn-ghost" id="nb-export-md-btn" type="button">.md</button>
+                    <button class="btn btn-sm btn-ghost" id="nb-export-txt-btn" type="button">.txt</button>
+                    <button class="btn btn-sm btn-ghost" id="nb-print-btn" type="button">Print</button>
+                    <button class="btn btn-sm btn-danger-ghost" id="nb-delete-btn" type="button">Delete</button>
+                  </div>
+                </div>
+
+                <div class="nb-toolbar" id="nb-toolbar" role="toolbar" aria-label="Notebook formatting">
+                  <button class="tb-btn" data-nb-fmt="h1" type="button" title="Heading 1">H1</button>
+                  <button class="tb-btn" data-nb-fmt="h2" type="button" title="Heading 2">H2</button>
+                  <span class="tb-sep"></span>
+                  <button class="tb-btn" data-nb-fmt="bold" type="button" title="Bold"><strong>B</strong></button>
+                  <button class="tb-btn" data-nb-fmt="italic" type="button" title="Italic"><em>I</em></button>
+                  <button class="tb-btn" data-nb-fmt="highlight" type="button" title="Highlight">Highlight</button>
+                  <span class="tb-sep"></span>
+                  <button class="tb-btn" data-nb-fmt="list" type="button" title="Bullet List">• List</button>
+                  <button class="tb-btn" data-nb-fmt="check" type="button" title="Checklist">☑ Checklist</button>
+                  <button class="tb-btn" data-nb-fmt="code" type="button" title="Code Block">&lt;/&gt; Code</button>
+                </div>
+
+                <div class="nb-paper-scroll">
+                  <article class="nb-paper" id="nb-paper" data-paper="cream">
+                    <div class="nb-paper-header">
+                      <div class="nb-paper-title" id="nb-paper-title-mirror">Untitled Note</div>
+                      <div class="nb-paper-sub" id="nb-paper-meta-mirror"></div>
+                    </div>
+                    <div class="nb-editor" id="nb-editor" contenteditable="true" spellcheck="true" data-placeholder="Start writing your class notes..."></div>
+                  </article>
+                </div>
+              </div>
+
+              <!-- OPTION 2: FREEHAND CANVAS -->
+              <div class="canvas-workspace" id="canvas-workspace" hidden>
+                <div class="note-meta-bar">
+                  <div class="note-meta-left">
+                    <input class="note-title-input" id="cv-title-input" type="text" placeholder="Diagram or sketch title...">
+                    <select class="note-sub-select" id="cv-subject-select" aria-label="Subject tag">
+                      <option value="">No Subject</option>
+                    </select>
+                  </div>
+                  <div class="btn-row note-meta-actions">
+                    <span class="save-pill" id="cv-save-status">Saved</span>
+                    <select class="note-sub-select" id="cv-bg-select" aria-label="Canvas background">
+                      <option value="dotted">Dotted Grid</option>
+                      <option value="white">Blank White</option>
+                      <option value="dark">Dark Canvas</option>
+                    </select>
+                    <button class="btn btn-sm btn-ghost" id="cv-undo-btn" type="button" title="Undo (Ctrl/Cmd+Z)">Undo</button>
+                    <button class="btn btn-sm btn-ghost" id="cv-redo-btn" type="button" title="Redo">Redo</button>
+                    <button class="btn btn-sm btn-ghost" id="cv-clear-btn" type="button">Clear</button>
+                    <button class="btn btn-sm btn-secondary" id="cv-export-btn" type="button">Export PNG</button>
+                    <button class="btn btn-sm btn-danger-ghost" id="cv-delete-btn" type="button">Delete</button>
+                  </div>
+                </div>
+
+                <div class="canvas-stage-wrap">
+                  <div class="canvas-pill-toolbar" id="canvas-toolbar" role="toolbar" aria-label="Drawing tools">
+                    <div class="cv-tool-group">
+                      <button class="cv-btn" data-cv-tool="select" type="button" title="Select / Move">Move</button>
+                      <button class="cv-btn active" data-cv-tool="pen" type="button" title="Pen">Pen</button>
+                      <button class="cv-btn" data-cv-tool="highlighter" type="button" title="Highlighter">Highlight</button>
+                      <button class="cv-btn" data-cv-tool="eraser" type="button" title="Eraser">Eraser</button>
+                    </div>
+                    <span class="tb-sep"></span>
+                    <div class="cv-tool-group">
+                      <button class="cv-btn" data-cv-tool="rect" type="button" title="Rectangle">Rect</button>
+                      <button class="cv-btn" data-cv-tool="diamond" type="button" title="Decision Diamond">Diamond</button>
+                      <button class="cv-btn" data-cv-tool="ellipse" type="button" title="Circle / Oval">Oval</button>
+                      <button class="cv-btn" data-cv-tool="line" type="button" title="Line">Line</button>
+                      <button class="cv-btn" data-cv-tool="arrow" type="button" title="Arrow">Arrow</button>
+                      <button class="cv-btn" data-cv-tool="text" type="button" title="Text Label">Text</button>
+                    </div>
+                    <span class="tb-sep"></span>
+                    <div class="cv-tool-group" id="cv-colors-group"></div>
+                    <span class="tb-sep"></span>
+                    <div class="cv-tool-group" id="cv-widths-group"></div>
+                  </div>
+
+                  <div class="canvas-stage" id="canvas-stage">
+                    <canvas id="notes-canvas"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS -->
+  <div class="modal-backdrop" id="modal-settings" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <div class="modal-head">
+        <h3 id="settings-modal-title">Settings</h3>
+        <button class="icon-btn" data-close-modal="modal-settings" type="button" aria-label="Close">×</button>
+      </div>
+      <form id="settings-form" class="modal-body">
+        <div class="field">
+          <label for="setting-api-key">Gemini API Key (<code>gemini-2.5-flash</code>)</label>
+          <div class="input-row">
+            <input id="setting-api-key" type="password" placeholder="AIza... (saved locally only)">
+            <button class="btn btn-secondary" id="toggle-key-vis-btn" type="button">Show</button>
+            <button class="btn btn-secondary" id="test-api-key-btn" type="button">Test</button>
+          </div>
+          <small class="hint" id="api-key-test-status">Optional — needed only for scanned PDFs and image screenshots.</small>
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <label for="setting-threshold">Target Attendance %</label>
+            <input id="setting-threshold" type="number" min="1" max="100" value="75">
+          </div>
+          <div class="field">
+            <label for="setting-daily-hours">Daily Study Goal (Hours)</label>
+            <input id="setting-daily-hours" type="number" min="1" max="14" step="0.5" value="4">
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <label for="setting-win-start">Study Window Start</label>
+            <input id="setting-win-start" type="time" value="07:30">
+          </div>
+          <div class="field">
+            <label for="setting-win-end">Study Window End</label>
+            <input id="setting-win-end" type="time" value="22:30">
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <label for="setting-block-mins">Study Block (min)</label>
+            <input id="setting-block-mins" type="number" min="25" max="120" value="50">
+          </div>
+          <div class="field">
+            <label for="setting-theme">Theme</label>
+            <select id="setting-theme">
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <div class="btn-row">
+            <button class="btn btn-ghost" id="export-data-btn" type="button">Export JSON</button>
+            <button class="btn btn-danger-ghost" id="clear-aw-data-btn" type="button">Reset Plan Data</button>
+          </div>
+          <button class="btn btn-primary" type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT SUBJECT -->
+  <div class="modal-backdrop" id="modal-subject" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="subject-modal-title">
+      <div class="modal-head">
+        <h3 id="subject-modal-title">Subject Attendance</h3>
+        <button class="icon-btn" data-close-modal="modal-subject" type="button" aria-label="Close">×</button>
+      </div>
+      <form id="subject-form" class="modal-body">
+        <div class="field">
+          <label for="sub-name-input">Subject Name</label>
+          <input id="sub-name-input" type="text" required placeholder="e.g., Chemistry Theory">
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="sub-attended-input">Attended</label>
+            <input id="sub-attended-input" type="number" min="0" required value="0">
+          </div>
+          <div class="field">
+            <label for="sub-total-input">Total Classes</label>
+            <input id="sub-total-input" type="number" min="0" required value="0">
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost" data-close-modal="modal-subject" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD DEADLINE -->
+  <div class="modal-backdrop" id="modal-task" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+      <div class="modal-head">
+        <h3 id="task-modal-title">Add Assignment / Exam</h3>
+        <button class="icon-btn" data-close-modal="modal-task" type="button" aria-label="Close">×</button>
+      </div>
+      <form id="task-form" class="modal-body">
+        <div class="field">
+          <label for="task-title-input">Title</label>
+          <input id="task-title-input" type="text" required placeholder="e.g., Chemistry Lab Report or Midterm">
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="task-subject-input">Subject</label>
+            <input id="task-subject-input" type="text" list="subject-suggestions" required placeholder="Subject name">
+            <datalist id="subject-suggestions"></datalist>
+          </div>
+          <div class="field">
+            <label for="task-type-input">Type</label>
+            <select id="task-type-input">
+              <option value="assignment">Assignment</option>
+              <option value="lab">Lab</option>
+              <option value="midterm">Midterm</option>
+              <option value="final">Final Exam</option>
+              <option value="quiz">Quiz</option>
+            </select>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="task-due-input">Due Date</label>
+            <input id="task-due-input" type="date" required>
+          </div>
+          <div class="field">
+            <label for="task-priority-input">Priority</label>
+            <select id="task-priority-input">
+              <option value="high">High</option>
+              <option value="medium" selected>Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="task-hours-input">Estimated Study Hours</label>
+          <input id="task-hours-input" type="number" min="0.5" max="40" step="0.5" value="2">
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost" data-close-modal="modal-task" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Add</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD CLASS SLOT -->
+  <div class="modal-backdrop" id="modal-class" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="class-modal-title">
+      <div class="modal-head">
+        <h3 id="class-modal-title">Add Weekly Class</h3>
+        <button class="icon-btn" data-close-modal="modal-class" type="button" aria-label="Close">×</button>
+      </div>
+      <form id="class-form" class="modal-body">
+        <div class="two-col">
+          <div class="field">
+            <label for="cls-subject-input">Subject</label>
+            <input id="cls-subject-input" type="text" list="subject-suggestions" required placeholder="Subject name">
+          </div>
+          <div class="field">
+            <label for="cls-day-input">Day</label>
+            <select id="cls-day-input">
+              <option value="1">Monday</option>
+              <option value="2">Tuesday</option>
+              <option value="3">Wednesday</option>
+              <option value="4">Thursday</option>
+              <option value="5">Friday</option>
+              <option value="6">Saturday</option>
+              <option value="0">Sunday</option>
+            </select>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="cls-start-input">Start Time</label>
+            <input id="cls-start-input" type="time" required value="09:00">
+          </div>
+          <div class="field">
+            <label for="cls-end-input">End Time</label>
+            <input id="cls-end-input" type="time" required value="10:00">
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="cls-room-input">Room</label>
+            <input id="cls-room-input" type="text" placeholder="e.g., LH-102">
+          </div>
+          <div class="field">
+            <label for="cls-kind-input">Type</label>
+            <select id="cls-kind-input">
+              <option value="Lecture">Lecture</option>
+              <option value="Lab">Lab</option>
+              <option value="Tutorial">Tutorial</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost" data-close-modal="modal-class" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Add</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD MANUAL STUDY BLOCK -->
+  <div class="modal-backdrop" id="modal-block" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="block-modal-title">
+      <div class="modal-head">
+        <h3 id="block-modal-title">Add Study Block</h3>
+        <button class="icon-btn" data-close-modal="modal-block" type="button" aria-label="Close">×</button>
+      </div>
+      <form id="block-form" class="modal-body">
+        <div class="field">
+          <label for="blk-title-input">Topic</label>
+          <input id="blk-title-input" type="text" required placeholder="e.g., Revise Unit 2">
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="blk-subject-input">Subject</label>
+            <input id="blk-subject-input" type="text" list="subject-suggestions" required placeholder="Subject name">
+          </div>
+          <div class="field">
+            <label for="blk-date-input">Date</label>
+            <input id="blk-date-input" type="date" required>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="blk-start-input">Start Time</label>
+            <input id="blk-start-input" type="time" required value="17:00">
+          </div>
+          <div class="field">
+            <label for="blk-end-input">End Time</label>
+            <input id="blk-end-input" type="time" required value="18:00">
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost" data-close-modal="modal-block" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Add</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="dashboard.js"></script>
+</body>
+</html>

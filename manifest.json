@@ -1,22 +1,24 @@
 {
   "manifest_version": 3,
-  "name": "Iris",
-  "version": "2.6.0",
-  "description": "Watches your Mirai attendance and warns you one class before any subject drops below 75%.",
+  "name": "Iris — Academic Weapon OS",
+  "version": "3.0.0",
+  "description": "Iris attendance tracker + Academic Weapon OS: safe bunk calculator, AI syllabus & timetable planner, and daily command center.",
   "permissions": [
     "storage",
     "notifications",
     "scripting"
   ],
   "host_permissions": [
-    "https://*.msot.org/*"
+    "https://*.msot.org/*",
+    "https://generativelanguage.googleapis.com/*"
   ],
   "optional_host_permissions": [
     "https://*/*",
     "http://*/*"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "content_scripts": [
     {
@@ -36,7 +38,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Iris"
+    "default_title": "Iris — Academic Weapon OS"
   },
   "icons": {
     "16": "icon16.png",
